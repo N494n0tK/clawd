@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clawdくんと一緒に作業タイマー</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .office-container {
+            background: linear-gradient(to bottom, #87CEEB 0%, #E0F6FF 50%, #FFF8DC 50%, #DEB887 100%);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 1200px;
+            width: 100%;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .office-scene {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 30px;
+            padding: 20px;
+            min-height: 500px;
+            position: relative;
+        }
+
+        /* 窓 */
+        .window {
+            position: absolute;
+            top: 30px;
+            left: 30px;
+            width: 150px;
+            height: 120px;
+            background: linear-gradient(to bottom, #87CEEB 0%, #B0E0E6 100%);
+            border: 8px solid #8B4513;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .window-frame {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 4px;
+        }
+
+        .window-pane {
+            background: linear-gradient(135deg, rgba(135,206,235,0.8) 0%, rgba(176,224,230,0.6) 100%);
+            border-radius: 3px;
+        }
+
+        .weather-display {
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            background: rgba(255,255,255,0.9);
+            padding: 15px 25px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            font-size: 14px;
+            color: #333;
+        }
+
+        .weather-icon {
+            font-size: 30px;
+            margin-right: 10px;
+        }
+
+        /* Clawdくんのエリア */
+        .claude-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+        }
+
+        .desk {
+            width: 280px;
+            height: 140px;
+            background: linear-gradient(to bottom, #8B4513 0%, #654321 100%);
+            border-radius: 10px 10px 0 0;
+            position: relative;
+            margin-top: -20px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+        }
+
+        .desk::before {
+            content: '';
+            position: absolute;
+            bottom: -60px;
+            left: 20px;
+            width: 30px;
+            height: 60px;
+            background: linear-gradient(to bottom, #654321 0%, #4a3220 100%);
+            border-radius: 0 0 5px 5px;
+        }
+
+        .desk::after {
+            content: '';
+            position: absolute;
+            bottom: -60px;
+            right: 20px;
+            width: 30px;
+            height: 60px;
+            background: linear-gradient(to bottom, #654321 0%, #4a3220 100%);
+            border-radius: 0 0 5px 5px;
+        }
+
+        .desk-surface {
+            position: absolute;
+            top: -10px;
+            left: -10px;
+            right: -10px;
+            height: 20px;
+            background: linear-gradient(to bottom, #A0522D 0%, #8B4513 100%);
+            border-radius: 10px 10px 5px 5px;
+        }
+
+        .laptop-container {
+            position: absolute;
+            top: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            transition: all 0.5s ease;
+        }
+
+        .laptop {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .laptop-screen {
+            width: 80px;
+            height: 50px;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            border-radius: 5px 5px 0 0;
+            border: 3px solid #333;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .laptop-screen::after {
+            content: '';
+            position: absolute;
+            top: 5px;
+            left: 5px;
+            right: 5px;
+            bottom: 5px;
+            background: linear-gradient(135deg, #0f3460 0%, #16213e 50%, #0f3460 100%);
+            border-radius: 2px;
+            animation: screenGlow 0.1s infinite;
+        }
+
+        @keyframes screenGlow {
+            0%, 100% { opacity: 0.8; }
+            50% { opacity: 1; }
+        }
+
+        .laptop-base {
+            width: 100px;
+            height: 15px;
+            background: linear-gradient(to bottom, #c0c0c0 0%, #808080 100%);
+            border-radius: 0 0 5px 5px;
+        }
+
+        .clawd-gif {
+            position: absolute;
+            bottom: 130px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+        }
+
+        .clawd-gif img {
+            width: 150px;
+            height: auto;
+            image-rendering: pixelated;
+        }
+
+        /* タイマーエリア */
+        .timer-area {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            border-radius: 20px;
+            padding: 30px;
+            color: white;
+            min-width: 350px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .timer-title {
+            text-align: center;
+            font-size: 24px;
+            margin-bottom: 20px;
+            color: #ecf0f1;
+        }
+
+        .timer-display {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            border-radius: 15px;
+            padding: 30px;
+            text-align: center;
+            margin-bottom: 20px;
+            border: 3px solid #4a5568;
+        }
+
+        .time-display {
+            font-size: 72px;
+            font-weight: bold;
+            font-family: 'Courier New', monospace;
+            color: #00ff88;
+            text-shadow: 0 0 20px rgba(0,255,136,0.5);
+            letter-spacing: 5px;
+        }
+
+        .timer-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .input-group label {
+            font-size: 14px;
+            color: #bdc3c7;
+        }
+
+        .input-group input, .input-group select {
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            background: #34495e;
+            color: white;
+        }
+
+        .input-group input:focus, .input-group select:focus {
+            outline: 2px solid #3498db;
+        }
+
+        .time-inputs {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .time-inputs input {
+            width: 80px;
+            text-align: center;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+        }
+
+        .btn-start {
+            background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+            color: white;
+        }
+
+        .btn-start:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(39,174,96,0.4);
+        }
+
+        .btn-stop {
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+            color: white;
+        }
+
+        .btn-stop:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(231,76,60,0.4);
+        }
+
+        .btn-reset {
+            background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+            color: white;
+        }
+
+        .btn-reset:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(52,152,219,0.4);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .status-message {
+            text-align: center;
+            margin-top: 15px;
+            font-size: 14px;
+            color: #bdc3c7;
+            min-height: 20px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background: #34495e;
+            border-radius: 5px;
+            overflow: hidden;
+            margin-top: 15px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #27ae60 0%, #2ecc71 100%);
+            width: 0%;
+            transition: width 1s linear;
+        }
+
+        /* 床 */
+        .floor {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 100px;
+            background: linear-gradient(to bottom, #DEB887 0%, #D2B48C 50%, #C4A574 100%);
+            border-top: 3px solid #8B4513;
+        }
+
+        .floor-line {
+            position: absolute;
+            bottom: 30px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: rgba(139,69,19,0.3);
+        }
+
+        /* 壁の装飾 */
+        .wall-decoration {
+            position: absolute;
+            top: 50px;
+            right: 200px;
+            font-size: 40px;
+        }
+
+        .typing-indicator {
+            position: absolute;
+            top: -40px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #fff;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            color: #333;
+            white-space: nowrap;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .typing-indicator.show {
+            opacity: 1;
+        }
+
+        @media (max-width: 768px) {
+            .office-scene {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .timer-area {
+                min-width: auto;
+                width: 100%;
+            }
+
+            .window {
+                top: 10px;
+                left: 10px;
+                width: 100px;
+                height: 80px;
+            }
+
+            .weather-display {
+                top: 10px;
+                right: 10px;
+                padding: 10px 15px;
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="office-container">
+        <div class="office-scene">
+            <!-- 窓 -->
+            <div class="window">
+                <div class="window-frame">
+                    <div class="window-pane"></div>
+                    <div class="window-pane"></div>
+                    <div class="window-pane"></div>
+                    <div class="window-pane"></div>
+                </div>
+            </div>
+
+            <!-- 天気表示 -->
+            <div class="weather-display">
+                <span class="weather-icon" id="weatherIcon">☀️</span>
+                <span id="weatherText">晴れ</span>
+            </div>
+
+            <!-- 壁の装飾 -->
+            <div class="wall-decoration">🖼️</div>
+
+            <!-- Clawdくんのエリア -->
+            <div class="claude-area">
+                <div class="typing-indicator" id="typingIndicator">カタカタ...</div>
+                
+                <div class="clawd-gif">
+                    <img src="claude-claude-code.gif" alt="Clawdくん">
+                </div>
+
+                <div class="desk">
+                    <div class="desk-surface"></div>
+                    <div class="laptop-container" id="laptopContainer">
+                        <div class="laptop" id="laptop">
+                            <div class="laptop-screen"></div>
+                            <div class="laptop-base"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- タイマーエリア -->
+            <div class="timer-area">
+                <h2 class="timer-title">⏱️ 作業タイマー</h2>
+                
+                <div class="timer-display">
+                    <div class="time-display" id="timeDisplay">00:00</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+                </div>
+
+                <div class="timer-controls">
+                    <div class="input-group">
+                        <label>⏰ 時間設定（分）</label>
+                        <div class="time-inputs">
+                            <input type="number" id="minutesInput" value="25" min="1" max="180" placeholder="分">
+                            <span>分</span>
+                        </div>
+                    </div>
+
+                    <div class="input-group">
+                        <label>🌤️ 天気を選択</label>
+                        <select id="weatherSelect">
+                            <option value="sunny">☀️ 晴れ</option>
+                            <option value="cloudy">☁️ 曇り</option>
+                            <option value="rainy">🌧️ 雨</option>
+                            <option value="snowy">❄️ 雪</option>
+                            <option value="night">🌙 夜</option>
+                        </select>
+                    </div>
+
+                    <button class="btn btn-start" id="startBtn" onclick="startTimer()">スタート</button>
+                    <button class="btn btn-stop" id="stopBtn" onclick="stopTimer()" disabled>ストップ</button>
+                    <button class="btn btn-reset" id="resetBtn" onclick="resetTimer()">リセット</button>
+                </div>
+
+                <div class="status-message" id="statusMessage">Clawdくんと一緒に頑張ろう！</div>
+            </div>
+
+            <!-- 床 -->
+            <div class="floor">
+                <div class="floor-line"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let timerInterval = null;
+        let totalSeconds = 0;
+        let remainingSeconds = 0;
+        let isRunning = false;
+
+        const timeDisplay = document.getElementById('timeDisplay');
+        const minutesInput = document.getElementById('minutesInput');
+        const weatherSelect = document.getElementById('weatherSelect');
+        const weatherIcon = document.getElementById('weatherIcon');
+        const weatherText = document.getElementById('weatherText');
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const statusMessage = document.getElementById('statusMessage');
+        const progressFill = document.getElementById('progressFill');
+        const laptop = document.getElementById('laptop');
+        const typingIndicator = document.getElementById('typingIndicator');
+
+        // 天気の更新
+        weatherSelect.addEventListener('change', updateWeather);
+
+        function updateWeather() {
+            const weather = weatherSelect.value;
+            switch(weather) {
+                case 'sunny':
+                    weatherIcon.textContent = '☀️';
+                    weatherText.textContent = '晴れ';
+                    break;
+                case 'cloudy':
+                    weatherIcon.textContent = '☁️';
+                    weatherText.textContent = '曇り';
+                    break;
+                case 'rainy':
+                    weatherIcon.textContent = '🌧️';
+                    weatherText.textContent = '雨';
+                    break;
+                case 'snowy':
+                    weatherIcon.textContent = '❄️';
+                    weatherText.textContent = '雪';
+                    break;
+                case 'night':
+                    weatherIcon.textContent = '🌙';
+                    weatherText.textContent = '夜';
+                    break;
+            }
+        }
+
+        function formatTime(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        function updateProgress() {
+            const progress = ((totalSeconds - remainingSeconds) / totalSeconds) * 100;
+            progressFill.style.width = `${progress}%`;
+        }
+
+        function showLaptop() {
+            laptop.style.display = 'flex';
+            typingIndicator.classList.add('show');
+        }
+
+        function hideLaptop() {
+            laptop.style.display = 'none';
+            typingIndicator.classList.remove('show');
+        }
+
+        function startTimer() {
+            if (isRunning) return;
+
+            const minutes = parseInt(minutesInput.value) || 25;
+            if (minutes < 1 || minutes > 180) {
+                statusMessage.textContent = '1〜180分の間で設定してください！';
+                return;
+            }
+
+            if (remainingSeconds === 0) {
+                totalSeconds = minutes * 60;
+                remainingSeconds = totalSeconds;
+            }
+
+            isRunning = true;
+            startBtn.disabled = true;
+            stopBtn.disabled = false;
+            minutesInput.disabled = true;
+            weatherSelect.disabled = true;
+
+            // ClawdくんがPCを出す
+            showLaptop();
+            statusMessage.textContent = 'Clawdくんが作業を開始しました！';
+
+            timerInterval = setInterval(() => {
+                remainingSeconds--;
+                timeDisplay.textContent = formatTime(remainingSeconds);
+                updateProgress();
+
+                if (remainingSeconds <= 0) {
+                    clearInterval(timerInterval);
+                    timerFinished();
+                }
+            }, 1000);
+        }
+
+        function stopTimer() {
+            if (!isRunning) return;
+
+            clearInterval(timerInterval);
+            isRunning = false;
+            startBtn.disabled = false;
+            stopBtn.disabled = true;
+            statusMessage.textContent = '一時停止中...';
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            isRunning = false;
+            totalSeconds = 0;
+            remainingSeconds = 0;
+            
+            timeDisplay.textContent = '00:00';
+            progressFill.style.width = '0%';
+            startBtn.disabled = false;
+            stopBtn.disabled = true;
+            minutesInput.disabled = false;
+            weatherSelect.disabled = false;
+            
+            // ClawdくんがPCをしまう
+            hideLaptop();
+            statusMessage.textContent = 'Clawdくんと一緒に頑張ろう！';
+        }
+
+        function timerFinished() {
+            isRunning = false;
+            startBtn.disabled = false;
+            stopBtn.disabled = true;
+            minutesInput.disabled = false;
+            weatherSelect.disabled = false;
+            
+            // ClawdくんがPCをしまう
+            hideLaptop();
+            statusMessage.textContent = '🎉 お疲れ様でした！Clawdくんも満足げです！';
+            
+            // アラーム音の代わりにビジュアルエフェクト
+            timeDisplay.style.animation = 'pulse 0.5s ease-in-out 3';
+            setTimeout(() => {
+                timeDisplay.style.animation = '';
+            }, 1500);
+        }
+
+        // キーボードショートカット
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'SELECT') {
+                e.preventDefault();
+                if (isRunning) {
+                    stopTimer();
+                } else if (remainingSeconds === 0 || remainingSeconds === totalSeconds) {
+                    startTimer();
+                } else {
+                    startTimer();
+                }
+            }
+        });
+
+        // 初期化
+        updateWeather();
+    </script>
+</body>
+</html>
